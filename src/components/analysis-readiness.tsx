@@ -2,6 +2,13 @@
 
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
+import {
+  cashClosing,
+  stockClosing,
+  type Operations,
+} from "@/domain/operations";
+import { calculateProfit, type PeriodCost } from "@/domain/profit";
+import { formatNumber, formatRange, rupiah } from "@/domain/sales";
 
 const requirements = {
   cash: {
@@ -16,18 +23,108 @@ const requirements = {
   },
 };
 
+type Topic = keyof typeof requirements | "profit";
+
+function OperationsDetail({
+  id,
+  topic,
+  cost,
+  operations: { cash, stock },
+}: {
+  id: string;
+  topic: Topic;
+  cost: PeriodCost;
+  operations: Operations;
+}) {
+  const { gross, net } = calculateProfit(cash.incoming, cost);
+  const title = { profit: "Laba", cash: "Arus kas", stock: "Stok" }[topic];
+  const rows: [string, number | bigint | null, boolean?][] =
+    topic === "profit"
+      ? [
+          ["Penjualan", cash.incoming],
+          ["HPP barang terjual", -(cost.cost_of_goods ?? 0)],
+          ["Laba kotor", gross, true],
+          ["Biaya usaha", -(cost.operating_cost ?? 0)],
+          ["Laba bersih", net, true],
+        ]
+      : [
+          ["Saldo awal", cash.opening],
+          ["Uang masuk", cash.incoming],
+          ...cash.outgoing.map(({ label, value }): [string, number] => [
+            label,
+            -value,
+          ]),
+          ["Saldo akhir", cashClosing(cash), true],
+        ];
+  return (
+    <>
+      <h2 id={id}>{title}</h2>
+      <p>Data contoh · {formatRange(cash.range, true)}</p>
+      {topic === "stock" ? (
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Produk ({stock.unit})</th>
+              <th scope="col">Awal</th>
+              <th scope="col">Masuk</th>
+              <th scope="col">Terjual</th>
+              <th scope="col">Sisa</th>
+            </tr>
+          </thead>
+          <tbody>
+            {stock.items.map((item) => (
+              <tr key={item.name}>
+                <th scope="row">{item.name}</th>
+                <td>{formatNumber(item.opening)}</td>
+                <td>{formatNumber(item.incoming)}</td>
+                <td>{formatNumber(item.outgoing)}</td>
+                <td>
+                  <strong>{formatNumber(stockClosing(item))}</strong>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <table className="data-table">
+          <tbody>
+            {rows.map(([label, value, total]) => (
+              <tr key={label}>
+                <th scope="row">{label}</th>
+                <td>
+                  {value === null ? (
+                    "—"
+                  ) : total ? (
+                    <strong>{rupiah(value)}</strong>
+                  ) : value < 0 ? (
+                    "−" + rupiah(-value)
+                  ) : (
+                    rupiah(value)
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </>
+  );
+}
+
 export function AnalysisReadiness({
   sales,
   orders,
   products,
-  demo = false,
+  cost,
+  operations,
 }: {
   sales: boolean;
   orders: boolean;
   products: boolean;
-  demo?: boolean;
+  cost?: PeriodCost;
+  operations?: Operations;
 }) {
-  const [topic, setTopic] = useState<keyof typeof requirements>("cash");
+  const [topic, setTopic] = useState<Topic>("cash");
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
   const rows = [
@@ -44,16 +141,29 @@ export function AnalysisReadiness({
     },
   ];
 
-  function show(next: keyof typeof requirements) {
+  function show(next: Topic) {
     setTopic(next);
     dialog.current?.showModal();
   }
+
+  const ready = (next: Topic, label: string) => (
+    <button
+      type="button"
+      className="readiness-action ready"
+      aria-label={"Siap. Lihat data " + label}
+      onClick={() => show(next)}
+    >
+      ✓ Siap · Lihat →
+    </button>
+  );
 
   return (
     <section aria-labelledby="readiness-title">
       <h2 id="readiness-title">Kesiapan analisis</h2>
       <p className="readiness-hint">
-        Data tambahan ini opsional. Lengkapi sesuai analisis yang Anda perlukan.
+        {operations
+          ? "Semua data contoh sudah lengkap. Buka rinciannya untuk melihat isinya."
+          : "Data tambahan ini opsional. Lengkapi sesuai analisis yang Anda perlukan."}
       </p>
       <dl className="readiness-list">
         {rows.map((row) => (
@@ -73,15 +183,11 @@ export function AnalysisReadiness({
           <dt>Laba</dt>
           <dd>Biaya produk untuk menghitung laba.</dd>
           <dd>
-            <Link
-              href={
-                demo
-                  ? "/masuk?lanjut=%2Fsumber-data%2Fbiaya"
-                  : "/sumber-data/biaya"
-              }
-            >
-              Lihat kebutuhan biaya →
-            </Link>
+            {cost ? (
+              ready("profit", "laba")
+            ) : (
+              <Link href="/sumber-data/biaya">Lihat kebutuhan biaya →</Link>
+            )}
           </dd>
         </div>
         <div>
@@ -90,26 +196,34 @@ export function AnalysisReadiness({
             Catatan uang masuk, uang keluar, dan saldo awal untuk arus kas.
           </dd>
           <dd>
-            <button
-              type="button"
-              className="readiness-action"
-              onClick={() => show("cash")}
-            >
-              Lihat kebutuhan arus kas →
-            </button>
+            {operations ? (
+              ready("cash", "arus kas")
+            ) : (
+              <button
+                type="button"
+                className="readiness-action"
+                onClick={() => show("cash")}
+              >
+                Lihat kebutuhan arus kas →
+              </button>
+            )}
           </dd>
         </div>
         <div>
           <dt>Stok</dt>
           <dd>Catatan jumlah persediaan untuk melihat stok.</dd>
           <dd>
-            <button
-              type="button"
-              className="readiness-action"
-              onClick={() => show("stock")}
-            >
-              Lihat kebutuhan persediaan →
-            </button>
+            {operations ? (
+              ready("stock", "stok")
+            ) : (
+              <button
+                type="button"
+                className="readiness-action"
+                onClick={() => show("stock")}
+              >
+                Lihat kebutuhan persediaan →
+              </button>
+            )}
           </dd>
         </div>
       </dl>
@@ -121,8 +235,21 @@ export function AnalysisReadiness({
         className="calculation-dialog readiness-dialog"
         aria-labelledby={id}
       >
-        <h2 id={id}>{requirements[topic].title}</h2>
-        <p>{requirements[topic].description}</p>
+        {operations && cost ? (
+          <OperationsDetail
+            id={id}
+            topic={topic}
+            cost={cost}
+            operations={operations}
+          />
+        ) : (
+          topic !== "profit" && (
+            <>
+              <h2 id={id}>{requirements[topic].title}</h2>
+              <p>{requirements[topic].description}</p>
+            </>
+          )
+        )}
         <button
           type="button"
           className="button outline"

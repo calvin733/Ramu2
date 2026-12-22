@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { askAssistant } from "@/app/assistant-actions";
+import { demoCost } from "@/demo/finance";
 import { demoSource } from "@/demo/fixture";
 import {
   assistantAnswer,
@@ -74,7 +75,14 @@ export function AssistantView({
   const names = pair.map(
     (key) => products.find((product) => product.key === key)?.name ?? "",
   );
-  const answer = intent ? assistantAnswer(intent, report, names) : null;
+  const answer = intent
+    ? assistantAnswer(
+        intent,
+        report,
+        names,
+        demo && report ? demoCost(report.active) : undefined,
+      )
+    : null;
   const evidence = answer?.evidence;
   const evidenceQuery = assistantQuery({ ...context, intent, pair });
   evidenceQuery.set("asal", "asisten");

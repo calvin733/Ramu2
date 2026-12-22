@@ -7,6 +7,7 @@ import { PeriodControls } from "@/components/period-controls";
 import { SalesChart } from "@/components/sales-chart";
 import { DashboardTargets } from "@/components/target-cards";
 import { demoAsOf, demoBusiness, demoSales, demoSource } from "@/demo/fixture";
+import { demoProfit } from "@/demo/finance";
 import { demoSalesReport } from "@/demo/sales-report";
 import {
   changeText,
@@ -168,7 +169,7 @@ export default async function Dashboard({
         scope="demo"
         entries={targets.map((target) => ({
           target,
-          progress: targetProgress(target, demoSales, demoAsOf),
+          progress: targetProgress(target, demoSales, demoAsOf, demoProfit),
         }))}
         href={"/demo/target-bisnis?" + query}
         sourceHref={"/demo/sumber-data?" + query}

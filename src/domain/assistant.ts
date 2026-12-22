@@ -1,3 +1,4 @@
+import { calculateProfit, type PeriodCost } from "./profit.ts";
 import { formatNumber, rupiah } from "./sales.ts";
 import { productMovements, type SalesReport } from "./sales-report.ts";
 
@@ -110,6 +111,7 @@ export function assistantAnswer(
   intent: AssistantIntent,
   report: SalesReport | null,
   names: string[] = [],
+  cost?: PeriodCost,
 ): AssistantAnswer {
   if (intent === "unsupported")
     return {
@@ -117,6 +119,21 @@ export function assistantAnswer(
       summary:
         "Asisten dapat menjawab empat jenis pertanyaan tentang penjualan, produk, dan pesanan.",
     };
+  if (intent === "profit" && report && cost) {
+    const { gross, net } = calculateProfit(report.totals.revenue, cost);
+    if (gross !== null && net !== null)
+      return {
+        title: "Laba usaha",
+        summary:
+          "Laba kotor adalah penjualan dikurangi HPP. Laba bersih juga dikurangi biaya usaha.",
+        metrics: [
+          { label: "Penjualan", value: rupiah(report.totals.revenue) },
+          { label: "Laba kotor", value: rupiah(gross) },
+          { label: "Laba bersih", value: rupiah(net) },
+        ],
+        evidence: { kind: "time" },
+      };
+  }
   if (intent === "profit")
     return {
       title: "Laba memerlukan data biaya",

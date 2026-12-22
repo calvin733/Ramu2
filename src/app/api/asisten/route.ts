@@ -1,3 +1,4 @@
+import { demoCost, demoOperations, demoProfit } from "@/demo/finance";
 import { demoAsOf, demoSales, demoSource } from "@/demo/fixture";
 import { demoSalesReport } from "@/demo/sales-report";
 import { analyzeChat } from "@/domain/chat-analysis";
@@ -262,9 +263,11 @@ export async function POST(request: Request) {
               };
         const intent = model.intent ?? preliminary.intent;
         const [costs, targets] = await Promise.all([
-          scope && ["profit", "gross", "overview", "advice"].includes(intent)
-            ? businessCosts(scope)
-            : Promise.resolve([]),
+          !["profit", "gross", "overview", "advice"].includes(intent)
+            ? []
+            : scope
+              ? businessCosts(scope)
+              : [report && demoCost(report.active)].filter((cost) => !!cost),
           ["target", "overview", "advice"].includes(intent)
             ? demo
               ? readDemoTargets()
@@ -295,7 +298,12 @@ export async function POST(request: Request) {
           (demo
             ? {
                 target: simulated,
-                progress: targetProgress(simulated, demoSales, demoAsOf),
+                progress: targetProgress(
+                  simulated,
+                  demoSales,
+                  demoAsOf,
+                  demoProfit,
+                ),
               }
             : (
                 await businessTargetResults([simulated], today, revision, {
@@ -319,6 +327,7 @@ export async function POST(request: Request) {
           report,
           previous: last,
           costs,
+          operations: demo ? demoOperations : undefined,
           inferred: model.intent,
           request: {
             ...interpretChat(question, last, catalog, model.intent),

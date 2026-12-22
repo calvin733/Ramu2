@@ -72,21 +72,25 @@ export function groundedChatInput(input: {
       "usaha";
     const metric = /rata-rata/i.test(label)
       ? "average-order"
-      : /hpp/i.test(label)
-        ? "cost-of-goods"
-        : /laba bersih/i.test(label)
-          ? "net-profit"
-          : /laba/i.test(label)
-            ? "gross-profit"
-            : /perubahan|selisih/i.test(label)
-              ? "change"
-              : /pesanan/i.test(label)
-                ? "orders"
-                : /target/i.test(label)
-                  ? "target"
-                  : /pembanding/i.test(label)
-                    ? "comparison"
-                    : "sales";
+      : /^stok /i.test(label)
+        ? "stock"
+        : /^(uang (masuk|keluar)|saldo)/i.test(label)
+          ? "cash"
+          : /hpp/i.test(label)
+            ? "cost-of-goods"
+            : /laba bersih/i.test(label)
+              ? "net-profit"
+              : /laba/i.test(label)
+                ? "gross-profit"
+                : /perubahan|selisih/i.test(label)
+                  ? "change"
+                  : /pesanan/i.test(label)
+                    ? "orders"
+                    : /target/i.test(label)
+                      ? "target"
+                      : /pembanding/i.test(label)
+                        ? "comparison"
+                        : "sales";
     const direction =
       metric === "change" && /\d/.test(value)
         ? /[-−]|turun/i.test(value)

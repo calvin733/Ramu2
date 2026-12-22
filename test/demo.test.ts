@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { demoAsOf, demoSales, demoTargets } from "../src/demo/fixture.ts";
+import { demoCost, demoOperations, demoProfit } from "../src/demo/finance.ts";
+import {
+  demoAsOf,
+  demoSales,
+  demoTargetHistory,
+  demoTargets,
+} from "../src/demo/fixture.ts";
+import { demoSalesReport } from "../src/demo/sales-report.ts";
+import { analyzeChat } from "../src/domain/chat-analysis.ts";
+import { cashClosing, stockClosing } from "../src/domain/operations.ts";
 import {
   percentageChange,
   periodParams,
@@ -38,7 +47,7 @@ test("demo November agrees with the reference figures", () => {
 
 test("demo targets share the dashboard totals and remaining calendar days", () => {
   const [revenue, grossProfit, orders] = demoTargets.map((target) =>
-    targetProgress(target, demoSales, demoAsOf),
+    targetProgress(target, demoSales, demoAsOf, demoProfit),
   );
   assert.equal(revenue.value, 24_800_000);
   assert.equal(revenue.remaining, 5_200_000);
@@ -46,8 +55,62 @@ test("demo targets share the dashboard totals and remaining calendar days", () =
   assert.equal(revenue.daysLeft, 13);
   assert.equal(orders.remaining, 72);
   assert.equal(orders.perDay, 6);
-  assert.equal(grossProfit.value, null);
-  assert.equal(grossProfit.unavailable, "Perlu data HPP");
+  assert.equal(grossProfit.value, 9_920_000);
+  assert.equal(grossProfit.remaining, 2_080_000);
+  assert.equal(grossProfit.perDay, 160_000);
+  assert.equal(grossProfit.unavailable, null);
+});
+
+test("every demo target, including history, has complete data", () => {
+  for (const target of [...demoTargets, ...demoTargetHistory])
+    assert.equal(
+      targetProgress(target, demoSales, demoAsOf, demoProfit).unavailable,
+      null,
+      target.id,
+    );
+});
+
+test("demo cash and stock reconcile with the sales figures", () => {
+  const { cash, stock } = demoOperations;
+  assert.equal(cash.incoming, 24_800_000);
+  assert.equal(cashClosing(cash), 13_340_000);
+  assert.equal(
+    stock.items.reduce((sum, item) => sum + item.outgoing, 0),
+    328,
+  );
+  assert.deepEqual(stock.items.map(stockClosing), [18, 7, 24, 12]);
+  assert.ok(stock.items.every(({ incoming }) => incoming > 0));
+});
+
+test("demo assistant answers profit, cash and stock from the same data", () => {
+  const { period, report } = demoSalesReport({});
+  const ask = (question: string) =>
+    analyzeChat({
+      question,
+      selection: { period },
+      report,
+      costs: [demoCost(report!.active)!],
+      operations: demoOperations,
+      sourceHref: "/demo/sumber-data",
+      evidenceHref: () => "/demo/harian",
+    });
+  const has = (question: string, value: string) => {
+    const answer = ask(question);
+    assert.ok(
+      answer.metrics.some((metric) => metric.value === value),
+      question,
+    );
+    assert.doesNotMatch(
+      [answer.summary, answer.advice].join(" "),
+      /memerlukan|belum mencakup|Catat /,
+    );
+  };
+  has("Laba kotor bulan ini berapa?", "Rp9.920.000");
+  has("Laba bersih saya berapa?", "Rp5.160.000");
+  has("Bagaimana arus kas bulan ini?", "Rp13.340.000");
+  has("Berapa sisa stok?", "7 kotak");
+  has("Stok Sable Vanilla masih ada?", "7 kotak");
+  assert.equal(ask("Stok Sable Vanilla masih ada?").metrics.length, 1);
 });
 
 test("yearly chart compares like dates and preserves the period in links", () => {
