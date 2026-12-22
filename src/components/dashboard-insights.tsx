@@ -80,12 +80,16 @@ export function DashboardInsights({
       <aside className="analysis-notice">
         <p>
           <strong>Analisis tambahan tersedia</strong>
-          <span>Lengkapi data laba, arus kas, atau stok sesuai kebutuhan.</span>
+          <span>
+            {base === "/demo"
+              ? "Data contoh laba, arus kas, dan stok siap dilihat."
+              : "Lengkapi data laba, arus kas, atau stok sesuai kebutuhan."}
+          </span>
         </p>
         <Link
           href={`${base === "/demo" ? "/demo" : ""}/sumber-data?${query}#readiness-title`}
         >
-          Lihat kebutuhan data →
+          {base === "/demo" ? "Lihat data contoh" : "Lihat kebutuhan data"} →
         </Link>
       </aside>
     </>

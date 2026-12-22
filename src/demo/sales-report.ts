@@ -9,7 +9,7 @@ import { chatRanges } from "../domain/chat-context.ts";
 
 const products = [demoProduct.name, "Sable Vanilla", "Ladyfinger", "Roti Susu"];
 
-const facts: SalesFact[] = demoSales.days.flatMap(
+export const demoFacts: SalesFact[] = demoSales.days.flatMap(
   ({ date, revenue, orders }) => {
     if (!orders) return [];
     const weights = date.startsWith("2026-11")
@@ -42,13 +42,19 @@ export function demoSalesReport(params: SearchParams) {
     coverage: demoSales.coverage,
     report: range
       ? rangeSalesReport(
-          facts,
+          demoFacts,
           demoSales.coverage,
           range,
           comparison,
           demoAsOf,
           capabilities,
         )
-      : salesReport(facts, demoSales.coverage, period, demoAsOf, capabilities),
+      : salesReport(
+          demoFacts,
+          demoSales.coverage,
+          period,
+          demoAsOf,
+          capabilities,
+        ),
   };
 }

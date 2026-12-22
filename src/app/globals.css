@@ -3290,6 +3290,19 @@ h3 {
   text-align: inherit;
 }
 
+.readiness-dialog .data-table {
+  table-layout: auto;
+}
+
+.readiness-dialog .data-table th,
+.readiness-dialog .data-table td {
+  overflow-wrap: normal;
+}
+
+.readiness-action.ready {
+  color: var(--up-text);
+}
+
 .readiness-dialog h2 {
   margin-bottom: 16px;
 }

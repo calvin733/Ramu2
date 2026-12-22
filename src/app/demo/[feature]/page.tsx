@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { AnalysisReadiness } from "@/components/analysis-readiness";
 import { SourceOptions } from "@/components/source-options";
+import { demoCost, demoOperations } from "@/demo/finance";
 import { demoBusiness, demoSales, demoSource } from "@/demo/fixture";
 import { formatFullDate } from "@/domain/sales";
 
@@ -25,7 +26,13 @@ export default async function DemoFeature({
         <h2 className="source-options-heading">Pilihan sumber penjualan</h2>
         <SourceOptions demo sheetsConfig={null} />
       </div>
-      <AnalysisReadiness sales orders products demo />
+      <AnalysisReadiness
+        sales
+        orders
+        products
+        cost={demoCost(demoOperations.cash.range)}
+        operations={demoOperations}
+      />
     </section>
   );
 }

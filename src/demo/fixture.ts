@@ -121,7 +121,7 @@ export const demoTargetHistory: readonly Target[] = [
     id: "laba-kotor-agt",
     kind: "gross-profit",
     label: "Laba kotor",
-    value: 8_500_000,
+    value: 15_000_000,
     range: { start: "2026-08-01", end: "2026-08-31" },
   },
   {
@@ -135,7 +135,7 @@ export const demoTargetHistory: readonly Target[] = [
     id: "laba-bersih-jun",
     kind: "net-profit",
     label: "Laba bersih",
-    value: 4_500_000,
+    value: 7_500_000,
     range: { start: "2026-06-01", end: "2026-06-30" },
   },
   {

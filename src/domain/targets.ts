@@ -171,12 +171,14 @@ export function targetProgress(
   target: Target,
   dataset: SalesDataset,
   asOf: string,
+  profit?: TargetLedger["profit"],
 ) {
   return calculateTarget(
     target,
     {
       coverage: dataset.coverage,
       totals: (range) => summarize(dataset.days, range),
+      profit,
     },
     asOf,
   );

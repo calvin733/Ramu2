@@ -3,6 +3,7 @@ import { CalendarDays } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { changeTarget } from "@/app/target-actions";
+import { demoProfit } from "@/demo/finance";
 import { demoAsOf, demoSales } from "@/demo/fixture";
 import {
   formatFullDate,
@@ -68,7 +69,7 @@ async function results(scope: Scope, targets: ManagedTarget[], today: string) {
   return scope === "demo"
     ? targets.map((target) => ({
         target,
-        progress: targetProgress(target, demoSales, demoAsOf),
+        progress: targetProgress(target, demoSales, demoAsOf, demoProfit),
       }))
     : businessTargetResults(targets, today);
 }

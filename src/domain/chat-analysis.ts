@@ -6,6 +6,12 @@ import {
   type ChatIntent,
   type ChatSelection,
 } from "./chat-context.ts";
+import {
+  cashClosing,
+  cashOut,
+  stockClosing,
+  type Operations,
+} from "./operations.ts";
 import { calculateProfit, periodCost, type PeriodCost } from "./profit.ts";
 import {
   formatNumber,
@@ -29,6 +35,7 @@ export function analyzeChat(input: {
   report: SalesReport | null;
   previous?: ChatContext;
   costs?: readonly PeriodCost[];
+  operations?: Operations;
   inferred?: ChatIntent;
   request?: ReturnType<typeof interpretChat>;
   targetProgress?: (
@@ -59,12 +66,16 @@ export function analyzeChat(input: {
     source: input.source,
     range: report ? formatRange(report.active, true) : undefined,
   };
+  const { cash, stock } = input.operations ?? {};
+  const stockItems = stock?.items.filter(
+    ({ name }) => !product || name === product,
+  );
   const finish = () => {
     const gap = [
-      request.missingStock
+      request.missingStock && !stock
         ? "Stok memerlukan saldo awal serta pergerakan barang."
         : "",
-      request.missingCash
+      request.missingCash && !cash
         ? "Arus kas memerlukan catatan uang masuk, uang keluar, dan saldo awal."
         : "",
     ]
@@ -74,6 +85,20 @@ export function analyzeChat(input: {
       answer.advice = [answer.advice, gap].filter(Boolean).join(" ");
       answer.next ??= { href: sourceHref, label: "Lihat kebutuhan data" };
     }
+    if (request.missingStock && stock && stockItems?.length)
+      answer.metrics.push(
+        ...stockItems.map((item) => ({
+          label: "Stok " + item.name,
+          value: formatNumber(stockClosing(item)) + " " + stock.unit,
+        })),
+      );
+    if (request.missingCash && cash)
+      answer.metrics.push(
+        { label: "Saldo awal kas", value: rupiah(cash.opening) },
+        { label: "Uang masuk", value: rupiah(cash.incoming) },
+        { label: "Uang keluar", value: rupiah(cashOut(cash)) },
+        { label: "Saldo akhir kas", value: rupiah(cashClosing(cash)) },
+      );
     if (report?.incomplete)
       answer.summary += " Cakupan penjualan untuk periode ini masih parsial.";
     return answer;
@@ -210,6 +235,32 @@ export function analyzeChat(input: {
       "Berapa yang perlu dikejar per hari?",
       "Kalau tinggal 10 hari jual?",
     ];
+    return finish();
+  }
+  const wantsStock = request.missingStock && !!stockItems?.length;
+  const wantsCash = request.missingCash && !!cash;
+  if (
+    ["unsupported", "overview", "products"].includes(intent) &&
+    (wantsStock || wantsCash)
+  ) {
+    answer.title =
+      wantsStock && wantsCash
+        ? "Stok dan arus kas"
+        : wantsStock
+          ? "Stok produk"
+          : "Arus kas";
+    answer.summary = [
+      wantsStock
+        ? "Sisa stok dihitung dari stok awal ditambah barang masuk, lalu dikurangi barang terjual."
+        : "",
+      wantsCash
+        ? "Saldo akhir kas dihitung dari saldo awal ditambah uang masuk, lalu dikurangi uang keluar."
+        : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    answer.range = formatRange((wantsStock ? stock! : cash!).range, true);
+    answer.next = { href: sourceHref, label: "Lihat data contoh" };
     return finish();
   }
   if (intent === "unsupported") {
