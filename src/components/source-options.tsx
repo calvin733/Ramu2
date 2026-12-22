@@ -6,6 +6,9 @@ import type { SheetsPickerConfig } from "@/domain/import-types";
 import { ImportWizard } from "./import-wizard";
 import { VendorImportGuide, type ImportVendor } from "./vendor-import-guide";
 
+// Disembunyikan sementara. Ubah ke true untuk menampilkan lagi.
+const marketplaceEnabled: boolean = false;
+
 export function SourceOptions({
   setup = false,
   demo = false,
@@ -59,20 +62,22 @@ export function SourceOptions({
           <span>Impor file penjualan yang sudah Anda miliki.</span>
           <span className="source-action">Pilih file →</span>
         </button>
-        <button
-          type="button"
-          className="source-choice"
-          aria-expanded={market}
-          onClick={() => setSelection(market ? null : "market")}
-        >
-          <strong>
-            {setup ? "Impor dari marketplace / kasir" : "Marketplace / kasir"}
-          </strong>
-          <span>Impor laporan dari toko online atau aplikasi kasir.</span>
-          <span className="source-action">Lihat cara impor →</span>
-        </button>
+        {marketplaceEnabled && (
+          <button
+            type="button"
+            className="source-choice"
+            aria-expanded={market}
+            onClick={() => setSelection(market ? null : "market")}
+          >
+            <strong>
+              {setup ? "Impor dari marketplace / kasir" : "Marketplace / kasir"}
+            </strong>
+            <span>Impor laporan dari toko online atau aplikasi kasir.</span>
+            <span className="source-action">Lihat cara impor →</span>
+          </button>
+        )}
       </div>
-      {market && (
+      {marketplaceEnabled && market && (
         <VendorImportGuide
           open={(vendor) =>
             demo
